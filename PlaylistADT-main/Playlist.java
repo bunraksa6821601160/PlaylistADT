@@ -24,15 +24,20 @@ public class Playlist {
 
     // TODO 1: เขียน Abstraction Function ตรงนี้
     // Abstraction Function:
-    //   AF(songs) = ...
-
+    //   AF(songs) = ลำดับของเพลง เช่น [A, B, C]
+    //               ลำดับมีความหมาย
+    
     // TODO 2: เขียน Representation Invariant ตรงนี้ (4 ข้อ)
     // Representation Invariant:
-    //   ...
+    //  ต้องมีรายการเพลงอยู่จริง (ไม่เป็น null)
+    //  ไม่มีเพลงใดเป็น null
+    //  ไม่มีชื่อเพลงที่เป็นสตริงว่าง
+    //  ชื่อเพลงห้ามซ้ำกัน
+    //  มีได้ไม่เกิน MAX_SONGS (100) เพลง
 
     // TODO 3: เขียน Safety from rep exposure ตรงนี้
     // Safety from rep exposure:
-    //   ...
+    //   Defensive Copying
 
     /**
      * TODO 4: เขียน checkRep()
@@ -40,6 +45,16 @@ public class Playlist {
      */
     private void checkRep() {
         // เขียนโค้ดตรงนี้
+        assert songs != null : "ต้องมีรายการเพลงอยู่จริง (ไม่เป็น null)";
+
+        Set<String> seen = new HashSet<>();
+        for (String s : songs) {
+            assert s != null : "ไม่มีเพลงใดเป็น null";
+            assert !s.trim().isEmpty() : "ไม่มีชื่อเพลงที่เป็นสตริงว่าง";
+            assert seen.add(s) : "ชื่อเพลงซ้ำ: " + s;
+        }
+        assert songs.size() <= MAX_SONGS : "มีได้ไม่เกิน MAX_SONGS (100) เพลง";
+
     }
 
     // ===== Creator =====
@@ -62,8 +77,20 @@ public class Playlist {
      * @throws IllegalArgumentException ถ้า initial ผิดเงื่อนไข
      */
     public Playlist(List<String> initial) {
-        this.songs = null;   // แก้บรรทัดนี้
         // เขียนโค้ดตรงนี้
+        if(initial == null) throw new IllegalArgumentException();
+        if(initial.size() > 100) throw new IllegalArgumentException();
+
+        this.songs = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+
+        for(String s : initial){
+            if(s == null) throw new IllegalArgumentException();
+            if(s.trim().isEmpty()) throw new IllegalArgumentException();
+            if(!seen.add(s)) throw new IllegalArgumentException();
+            this.songs.add(s);
+        }
+        checkRep();
     }
 
     // ===== Mutators =====
@@ -76,7 +103,11 @@ public class Playlist {
      * @throws IllegalArgumentException ถ้า song เป็น null หรือสตริงว่าง
      */
     public boolean add(String song) {
-        return false;   // แก้บรรทัดนี้
+        if(this.songs.size() >= MAX_SONGS || this.songs.contains(song)) return false;
+        if(song == null || song.trim().isEmpty()) throw new IllegalArgumentException();
+        
+        checkRep();
+        return  this.songs.add(song);   // แก้บรรทัดนี้
     }
 
     /**
@@ -86,7 +117,10 @@ public class Playlist {
      * @return true ถ้าลบสำเร็จ, false ถ้าไม่พบเพลงนี้
      */
     public boolean remove(String song) {
-        return false;   // แก้บรรทัดนี้
+        if (song == null) return false;
+        boolean removed = this.songs.remove(song);
+        checkRep();
+        return removed;  // แก้บรรทัดนี้
     }
 
     // ===== Observers =====
@@ -95,14 +129,14 @@ public class Playlist {
      * TODO 8: คืนจำนวนเพลงในเพลย์ลิสต์
      */
     public int size() {
-        return -1;   // แก้บรรทัดนี้
+        return this.songs.size();   // แก้บรรทัดนี้
     }
 
     /**
      * TODO 9: ตรวจว่ามีเพลงนี้อยู่หรือไม่
      */
     public boolean contains(String song) {
-        return false;   // แก้บรรทัดนี้
+        return this.songs.contains(song);   // แก้บรรทัดนี้
     }
 
     /**
@@ -111,7 +145,7 @@ public class Playlist {
      * ระวัง: ห้ามคืน reference ของ songs ตรง ๆ (rep exposure!)
      */
     public List<String> songs() {
-        return null;   // แก้บรรทัดนี้
+        return new ArrayList<>(this.songs);   // แก้บรรทัดนี้
     }
 
     // ===== Producer =====
@@ -124,7 +158,9 @@ public class Playlist {
      * @return เพลย์ลิสต์ใหม่ที่สลับลำดับแล้ว
      */
     public Playlist shuffled() {
-        return null;   // แก้บรรทัดนี้
+        List<String> shuffledList = new ArrayList<>(this.songs);
+        Collections.shuffle(shuffledList);
+        return new Playlist(shuffledList);
     }
 
     @Override
